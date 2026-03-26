@@ -10,6 +10,7 @@ import BottomNavigation from "@/components/BottomNavigation";import ContactTermi
 import { getLinkedInProfile } from '@/app/actions/linkedin';
 import { getProjects } from '@/app/actions/projects';
 import { LinkedInSection } from "@/components/LinkedInSection";
+import LinkedInTerminal from "@/components/LinkedInTerminal";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from 'react';
@@ -28,6 +29,7 @@ export default function Home() {
   });
   const [loading, setLoading] = useState(true);
   const [contactTerminalOpen, setContactTerminalOpen] = useState(false);
+  const [linkedInTerminalOpen, setLinkedInTerminalOpen] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -82,6 +84,28 @@ export default function Home() {
 
   const { content, projects, skills, experience, education, linkedInProfile, cvs, research, achievements } = data;
   const { hero, about, contact } = content;
+
+  // Merge main portfolio data into LinkedIn profile if LinkedIn-specific data is missing
+  const mergedLinkedInData = linkedInProfile ? {
+    ...linkedInProfile,
+    experience: linkedInProfile.experience?.length ? linkedInProfile.experience : experience?.map((e: any) => ({
+      title: e.position,
+      company: e.company,
+      location: e.location,
+      startDate: e.startDate,
+      endDate: e.endDate,
+      isCurrent: e.endDate === 'Present' || !e.endDate,
+      description: e.description
+    })) || [],
+    education: linkedInProfile.education?.length ? linkedInProfile.education : education?.map((e: any) => ({
+      school: e.school,
+      degree: e.degree,
+      fieldOfStudy: e.fieldOfStudy || e.description, // Fallback if fieldOfStudy missing
+      startDate: e.startDate,
+      endDate: e.endDate
+    })) || [],
+    skills: linkedInProfile.skills?.length ? linkedInProfile.skills : skills?.map((s: any) => s.name) || []
+  } : null;
 
   const skillIcons: { [key: string]: { icon: string; color: string; bgColor: string } } = {
     'React': { icon: '⚛️', color: '#61dafb', bgColor: 'bg-cyan-900/30' },
@@ -185,6 +209,83 @@ export default function Home() {
     { _id: 'tools-11', name: 'VS Code', category: 'DevOps' },
     { _id: 'tools-12', name: 'Figma', category: 'DevOps' }
   ];
+
+  /* ─────────────────────────────────────────
+     EFFECT: Cursor & Scroll Reveal
+  ───────────────────────────────────────── */
+  useEffect(() => {
+    // 1. Cursor Logic (Runs once)
+    const dot = document.getElementById('cursor-dot');
+    const ring = document.getElementById('cursor-ring');
+    let mx = window.innerWidth / 2;
+    let my = window.innerHeight / 2;
+    let rx = mx;
+    let ry = my;
+
+    const onMouseMove = (e: MouseEvent) => {
+      mx = e.clientX;
+      my = e.clientY;
+      if (dot) {
+        dot.style.left = `${mx}px`;
+        dot.style.top = `${my}px`;
+      }
+    };
+
+    let rAFId: number;
+    const loop = () => {
+      rx += (mx - rx) * 0.11;
+      ry += (my - ry) * 0.11;
+      if (ring) {
+        ring.style.left = `${rx}px`;
+        ring.style.top = `${ry}px`;
+      }
+      rAFId = requestAnimationFrame(loop);
+    };
+    loop();
+    window.addEventListener("mousemove", onMouseMove);
+
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      cancelAnimationFrame(rAFId);
+    };
+  }, []);
+
+  useEffect(() => {
+    // 2. Observer Logic (Runs when content changes)
+    const ring = document.getElementById('cursor-ring');
+
+    // Intersection Observer
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting && !entry.target.hasAttribute("data-hydrated")) {
+          entry.target.classList.add("sr-visible");
+          entry.target.setAttribute("data-hydrated", "true");
+        }
+      });
+    }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
+
+    const initDOMInteractions = () => {
+      // Observer
+      document.querySelectorAll(".sr").forEach((el) => io.observe(el));
+      document.querySelectorAll(".section-stripe").forEach((el) => io.observe(el));
+
+      // Hover
+      document.querySelectorAll("a, button, .skill-card, .edu-card, .btn-chalk, .timeline-item").forEach((el) => {
+        // Remove old listeners ideally, but they are anonymous functions.
+        // In a SPA, elements are re-created on navigate, so old listeners are garbage collected with the elements.
+        el.addEventListener("mouseenter", () => ring?.classList.add("hovered"));
+        el.addEventListener("mouseleave", () => ring?.classList.remove("hovered"));
+      });
+    };
+
+    // Delay slightly to ensure DOM is ready after React render
+    const timer = setTimeout(initDOMInteractions, 300);
+
+    return () => {
+      io.disconnect();
+      clearTimeout(timer);
+    };
+  }, [loading, data]);
 
   return (
     <>
@@ -508,65 +609,7 @@ export default function Home() {
       <div id="cursor-dot" aria-hidden="true" suppressHydrationWarning />
       <div id="cursor-ring" aria-hidden="true" suppressHydrationWarning />
 
-      {/* ── SCROLL-OBSERVER + CURSOR SCRIPT ── */}
-      <script dangerouslySetInnerHTML={{ __html: `
-        (function () {
-          /* ---- cursor ---- */
-          var dot  = document.getElementById('cursor-dot');
-          var ring = document.getElementById('cursor-ring');
-          var mx = window.innerWidth/2, my = window.innerHeight/2;
-          var rx = mx, ry = my;
 
-          document.addEventListener('mousemove', function(e) {
-            mx = e.clientX; my = e.clientY;
-            if (dot) { dot.style.left = mx + 'px'; dot.style.top = my + 'px'; }
-          });
-
-          (function raf() {
-            rx += (mx - rx) * 0.11;
-            ry += (my - ry) * 0.11;
-            if (ring) { ring.style.left = rx + 'px'; ring.style.top = ry + 'px'; }
-            requestAnimationFrame(raf);
-          })();
-
-          function addHover(sel) {
-            document.querySelectorAll(sel).forEach(function(el) {
-              el.addEventListener('mouseenter', function() { if(ring) ring.classList.add('hovered'); });
-              el.addEventListener('mouseleave', function() { if(ring) ring.classList.remove('hovered'); });
-            });
-          }
-          /* attach after DOM ready */
-          function initHover() {
-            addHover('a, button, .skill-card, .edu-card, .btn-chalk, .timeline-item');
-          }
-
-          /* ---- intersection observer ---- */
-          var io = new IntersectionObserver(function(entries) {
-            entries.forEach(function(entry) {
-              if (entry.isIntersecting && !entry.target.hasAttribute('data-hydrated')) {
-                entry.target.classList.add('sr-visible');
-                entry.target.setAttribute('data-hydrated', 'true');
-                /* keep observing section-stripes so bar animates once */
-              }
-            });
-          }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
-
-          function initObserver() {
-            /* scroll-reveal elements */
-            document.querySelectorAll('.sr').forEach(function(el) { io.observe(el); });
-            /* section stripe bars */
-            document.querySelectorAll('.section-stripe').forEach(function(el) { io.observe(el); });
-          }
-
-          if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', function() { 
-              setTimeout(function() { initObserver(); initHover(); }, 300);
-            });
-          } else {
-            setTimeout(function() { initObserver(); initHover(); }, 300);
-          }
-        })();
-      `}} />
 
       <main className="w-full font-body bg-black flex flex-col lg:flex-row min-h-screen" suppressHydrationWarning>
 
@@ -1235,14 +1278,12 @@ export default function Home() {
 
                     {/* View Profile Button */}
                     {linkedInProfile?.profileUrl && (
-                      <a 
-                        href={linkedInProfile.profileUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 text-xs font-mono-alt font-bold text-cyan-400 hover:text-cyan-300 transition-colors duration-300 pt-2"
+                      <button 
+                        onClick={() => setLinkedInTerminalOpen(true)}
+                        className="inline-flex items-center gap-2 text-xs font-mono-alt font-bold text-cyan-400 hover:text-cyan-300 transition-colors duration-300 pt-2 cursor-pointer"
                       >
                         <span>→ VIEW PROFILE</span>
-                      </a>
+                      </button>
                     )}
                   </div>
                 </div>
@@ -1333,6 +1374,12 @@ export default function Home() {
       <ContactTerminal 
         isOpen={contactTerminalOpen} 
         onClose={() => setContactTerminalOpen(false)} 
+      />
+
+      <LinkedInTerminal 
+        isOpen={linkedInTerminalOpen} 
+        onClose={() => setLinkedInTerminalOpen(false)} 
+        linkedInData={mergedLinkedInData || linkedInProfile || {}} 
       />
 
       <BottomNavigation />

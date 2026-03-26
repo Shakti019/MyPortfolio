@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { createEducation, updateEducation, deleteEducation } from "@/app/actions/portfolio"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,11 +18,43 @@ interface Education {
   endDate?: string
 }
 
+interface FormState {
+  degree: string
+  school: string
+  startDate: string
+  endDate: string
+}
+
+const initialFormState: FormState = {
+  degree: "",
+  school: "",
+  startDate: "",
+  endDate: "",
+}
+
 export default function EducationManager({ education }: { education: Education[] }) {
   const [isAdding, setIsAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [formState, setFormState] = useState<FormState>(initialFormState)
   const router = useRouter()
+
+  // Load form data when editing
+  useEffect(() => {
+    if (editingId) {
+      const eduItem = education.find(e => e._id === editingId)
+      if (eduItem) {
+        setFormState({
+          degree: eduItem.degree || "",
+          school: eduItem.school || "",
+          startDate: formatDateForInput(eduItem.startDate) || "",
+          endDate: formatDateForInput(eduItem.endDate) || "",
+        })
+      }
+    } else {
+      setFormState(initialFormState)
+    }
+  }, [editingId, education])
 
   async function handleAdd(formData: FormData) {
     setLoading(true)
@@ -31,6 +63,7 @@ export default function EducationManager({ education }: { education: Education[]
         alert(result.error)
     } else {
         setIsAdding(false)
+        setFormState(initialFormState)
         router.refresh()
     }
     setLoading(false)
@@ -43,6 +76,7 @@ export default function EducationManager({ education }: { education: Education[]
         alert(result.error)
     } else {
         setEditingId(null)
+        setFormState(initialFormState)
         router.refresh()
     }
     setLoading(false)
@@ -59,6 +93,31 @@ export default function EducationManager({ education }: { education: Education[]
     return new Date(dateString).toISOString().split('T')[0];
   }
 
+  function handleInputChange(field: keyof FormState, value: string) {
+    setFormState(prev => ({
+      ...prev,
+      [field]: value
+    }))
+  }
+
+  function onDialogOpenChange(open: boolean) {
+    if (!open) {
+      setIsAdding(false)
+      setEditingId(null)
+      setFormState(initialFormState)
+    }
+  }
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const formData = new FormData(e.currentTarget)
+    if (editingId) {
+      handleUpdate(editingId, formData)
+    } else {
+      handleAdd(formData)
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header with Add Button */}
@@ -73,27 +132,34 @@ export default function EducationManager({ education }: { education: Education[]
       </div>
 
       {/* Add/Edit Modal */}
-      <Dialog open={isAdding || editingId !== null} onOpenChange={(open) => {
-        if (!open) {
-          setIsAdding(false)
-          setEditingId(null)
-        }
-      }}>
+      <Dialog open={isAdding || editingId !== null} onOpenChange={onDialogOpenChange}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingId ? "Edit Education" : "Add New Education"}</DialogTitle>
             <DialogDescription>{editingId ? "Update your education details" : "Add a new degree or certification."}</DialogDescription>
           </DialogHeader>
 
-          <form action={editingId ? (formData) => handleUpdate(editingId, formData) : handleAdd} className="space-y-4 py-4">
+          <form onSubmit={handleSubmit} className="space-y-4 py-4">
             <div className="grid grid-cols-1 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="degree">Degree *</Label>
-                <Input name="degree" placeholder="BS Computer Science, MBA, etc." required defaultValue={editingId ? education.find(e => e._id === editingId)?.degree || "" : ""} />
+                <Input 
+                  name="degree" 
+                  placeholder="BS Computer Science, MBA, etc." 
+                  required 
+                  value={formState.degree}
+                  onChange={(e) => handleInputChange("degree", e.target.value)}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="school">School/University *</Label>
-                <Input name="school" placeholder="Institution name" required defaultValue={editingId ? education.find(e => e._id === editingId)?.school || "" : ""} />
+                <Input 
+                  name="school" 
+                  placeholder="Institution name" 
+                  required 
+                  value={formState.school}
+                  onChange={(e) => handleInputChange("school", e.target.value)}
+                />
               </div>
             </div>
 
@@ -104,7 +170,8 @@ export default function EducationManager({ education }: { education: Education[]
                   type="date" 
                   name="startDate" 
                   required 
-                  defaultValue={editingId ? formatDateForInput(education.find(e => e._id === editingId)?.startDate) : ""} 
+                  value={formState.startDate}
+                  onChange={(e) => handleInputChange("startDate", e.target.value)}
                 />
               </div>
               <div className="space-y-2">
@@ -113,7 +180,8 @@ export default function EducationManager({ education }: { education: Education[]
                   type="date" 
                   name="endDate" 
                   placeholder="Leave empty if current"
-                  defaultValue={editingId ? formatDateForInput(education.find(e => e._id === editingId)?.endDate) : ""} 
+                  value={formState.endDate}
+                  onChange={(e) => handleInputChange("endDate", e.target.value)}
                 />
               </div>
             </div>
@@ -126,6 +194,7 @@ export default function EducationManager({ education }: { education: Education[]
                 onClick={() => {
                   setIsAdding(false)
                   setEditingId(null)
+                  setFormState(initialFormState)
                 }}
               >
                 Cancel

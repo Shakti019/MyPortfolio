@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { createExperience, updateExperience, deleteExperience } from "@/app/actions/portfolio"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,31 +20,72 @@ interface Experience {
   description?: string
 }
 
+interface FormState {
+  position: string
+  company: string
+  startDate: string
+  endDate: string
+  description: string
+}
+
+const initialFormState: FormState = {
+  position: "",
+  company: "",
+  startDate: "",
+  endDate: "",
+  description: "",
+}
+
 export default function ExperienceManager({ experience }: { experience: Experience[] }) {
   const [isAdding, setIsAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [formState, setFormState] = useState<FormState>(initialFormState)
   const router = useRouter()
 
-  async function handleAdd(formData: FormData) {
+  // Load form data when editing
+  useEffect(() => {
+    if (editingId) {
+      const expItem = experience.find(e => e._id === editingId)
+      if (expItem) {
+        setFormState({
+          position: expItem.position || "",
+          company: expItem.company || "",
+          startDate: formatDateForInput(expItem.startDate) || "",
+          endDate: formatDateForInput(expItem.endDate) || "",
+          description: expItem.description || "",
+        })
+      }
+    } else {
+      setFormState(initialFormState)
+    }
+  }, [editingId, experience])
+
+  async function handleAdd(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
     setLoading(true)
+    const formData = new FormData(e.currentTarget)
     const result = await createExperience(formData)
     if (result?.error) {
         alert(result.error)
     } else {
         setIsAdding(false)
+        setFormState(initialFormState)
         router.refresh()
     }
     setLoading(false)
   }
 
-  async function handleUpdate(id: string, formData: FormData) {
+  async function handleUpdate(id: string, e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
     setLoading(true)
+    const formData = new FormData(e.currentTarget)
     const result = await updateExperience(id, formData)
     if (result?.error) {
         alert(result.error)
     } else {
         setEditingId(null)
+        setFormState(initialFormState)
         router.refresh()
     }
     setLoading(false)
@@ -61,6 +102,21 @@ export default function ExperienceManager({ experience }: { experience: Experien
     return new Date(dateString).toISOString().split('T')[0];
   }
 
+  function handleInputChange(field: keyof FormState, value: string) {
+    setFormState(prev => ({
+      ...prev,
+      [field]: value
+    }))
+  }
+
+  function onDialogOpenChange(open: boolean) {
+    if (!open) {
+      setIsAdding(false)
+      setEditingId(null)
+      setFormState(initialFormState)
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header with Add Button */}
@@ -75,27 +131,34 @@ export default function ExperienceManager({ experience }: { experience: Experien
       </div>
 
       {/* Add/Edit Modal */}
-      <Dialog open={isAdding || editingId !== null} onOpenChange={(open) => {
-        if (!open) {
-          setIsAdding(false)
-          setEditingId(null)
-        }
-      }}>
+      <Dialog open={isAdding || editingId !== null} onOpenChange={onDialogOpenChange}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingId ? "Edit Experience" : "Add New Experience"}</DialogTitle>
             <DialogDescription>{editingId ? "Update your work experience" : "Add a new position to your experience history."}</DialogDescription>
           </DialogHeader>
 
-          <form action={editingId ? (formData) => handleUpdate(editingId, formData) : handleAdd} className="space-y-4 py-4">
+          <form onSubmit={editingId ? (e) => handleUpdate(editingId, e) : handleAdd} className="space-y-4 py-4">
             <div className="grid grid-cols-1 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="position">Position *</Label>
-                <Input name="position" placeholder="Frontend Developer, Product Manager, etc." required defaultValue={editingId ? experience.find(e => e._id === editingId)?.position || "" : ""} />
+                <Input 
+                  name="position" 
+                  placeholder="Frontend Developer, Product Manager, etc." 
+                  required 
+                  value={formState.position}
+                  onChange={(e) => handleInputChange("position", e.target.value)}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="company">Company *</Label>
-                <Input name="company" placeholder="Company name" required defaultValue={editingId ? experience.find(e => e._id === editingId)?.company || "" : ""} />
+                <Input 
+                  name="company" 
+                  placeholder="Company name" 
+                  required 
+                  value={formState.company}
+                  onChange={(e) => handleInputChange("company", e.target.value)}
+                />
               </div>
             </div>
 
@@ -106,7 +169,8 @@ export default function ExperienceManager({ experience }: { experience: Experien
                   type="date" 
                   name="startDate" 
                   required 
-                  defaultValue={editingId ? formatDateForInput(experience.find(e => e._id === editingId)?.startDate) : ""} 
+                  value={formState.startDate}
+                  onChange={(e) => handleInputChange("startDate", e.target.value)}
                 />
               </div>
               <div className="space-y-2">
@@ -115,7 +179,8 @@ export default function ExperienceManager({ experience }: { experience: Experien
                   type="date" 
                   name="endDate" 
                   placeholder="Leave empty if current"
-                  defaultValue={editingId ? formatDateForInput(experience.find(e => e._id === editingId)?.endDate) : ""} 
+                  value={formState.endDate}
+                  onChange={(e) => handleInputChange("endDate", e.target.value)}
                 />
               </div>
             </div>
@@ -126,7 +191,8 @@ export default function ExperienceManager({ experience }: { experience: Experien
                 name="description" 
                 placeholder="Describe your role, achievements, and responsibilities..." 
                 rows={4}
-                defaultValue={editingId ? experience.find(e => e._id === editingId)?.description || "" : ""}
+                value={formState.description}
+                onChange={(e) => handleInputChange("description", e.target.value)}
               />
             </div>
 
@@ -138,6 +204,7 @@ export default function ExperienceManager({ experience }: { experience: Experien
                 onClick={() => {
                   setIsAdding(false)
                   setEditingId(null)
+                  setFormState(initialFormState)
                 }}
               >
                 Cancel
