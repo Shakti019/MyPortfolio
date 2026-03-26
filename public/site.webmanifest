@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xml:lang="en" xmlns="http://www.w3.org/2005/Atom">
+  <title>Portfolio App - Web App Manifest</title>
+  <entry>
+    <title>PWA Installed Successfully</title>
+    <content>Your portfolio is now installed as a Progressive Web App. You can access it offline and on your home screen!</content>
+  </entry>
+</feed>

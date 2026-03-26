@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portfolio - Offline</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+      background: linear-gradient(135deg, #000 0%, #1a1a1a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      text-align: center;
+      max-width: 500px;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 40px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      color: #fff;
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+
+    p {
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 16px;
+      line-height: 1.6;
+      margin-bottom: 30px;
+    }
+
+    .cached-content {
+      background: rgba(0, 150, 255, 0.1);
+      border: 1px solid rgba(0, 150, 255, 0.3);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .cached-content h3 {
+      color: #0096ff;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    .cached-content ul {
+      list-style: none;
+    }
+
+    .cached-content li {
+      color: rgba(255, 255, 255, 0.6);
+      padding: 8px 0;
+      font-size: 14px;
+    }
+
+    .cached-content li:before {
+      content: "✓ ";
+      color: #0096ff;
+      margin-right: 8px;
+    }
+
+    button {
+      background: linear-gradient(135deg, #00d4ff 0%, #0096ff 100%);
+      color: #000;
+      border: none;
+      padding: 12px 32px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 150, 255, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .status-indicator {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      background: #ff6b6b;
+      border-radius: 50%;
+      margin-right: 8px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 30px 20px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      p {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="icon">📡</div>
+    <h1>You're Offline</h1>
+    <p>
+      <span class="status-indicator"></span>
+      No internet connection detected. Here's what you can still access:
+    </p>
+
+    <div class="cached-content">
+      <h3>Cached Content Available:</h3>
+      <ul>
+        <li>Previously visited pages</li>
+        <li>Project information (if loaded)</li>
+        <li>Your portfolio data</li>
+        <li>Cached images and assets</li>
+      </ul>
+    </div>
+
+    <p style="font-size: 14px; margin-bottom: 20px;">
+      Full functionality will resume once you're back online. Try refreshing the page or navigate back.
+    </p>
+
+    <button onclick="location.reload()">Try Again</button>
+  </div>
+
+  <script>
+    // Listen for online status
+    window.addEventListener('online', () => {
+      console.log('Back online!');
+      location.reload();
+    });
+  </script>
+</body>
+</html>
