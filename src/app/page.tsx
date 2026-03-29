@@ -68,8 +68,9 @@ export default function Home() {
 
         // 4. Fetch Achievements data separately (Non-blocking)
         try {
-          const achievements = await getAchievements();
-          setData((prev: any) => ({ ...prev, achievements }));
+          const achievementsData = await getAchievements();
+          console.log("Achievements fetched:", achievementsData);
+          setData((prev: any) => ({ ...prev, achievements: achievementsData || [] }));
         } catch (err) {
           console.error('Error fetching achievements silently:', err);
         }
@@ -1013,7 +1014,7 @@ export default function Home() {
 
                   {/* Research Grid */}
                   <div className="grid gap-4" suppressHydrationWarning>
-                    {research.map((paper: any, idx: number) => (
+                    {research.slice(0, 2).map((paper: any, idx: number) => (
                       <div
                         key={paper._id}
                         className="group relative overflow-hidden border border-white/[0.085] bg-white/[0.02] hover:bg-white/[0.045] rounded p-4 transition-all duration-300 hover:border-white/20"
