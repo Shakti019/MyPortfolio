@@ -2,6 +2,8 @@ import { getResearch, getAllResearch } from '@/app/actions/portfolio';
 import { auth } from '@/auth';
 import { NextRequest, NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();

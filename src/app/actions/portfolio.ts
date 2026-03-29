@@ -431,6 +431,7 @@ export async function createResearch(formData: FormData) {
         revalidatePath("/", "layout");
         revalidatePath("/admin", "layout");
         revalidatePath("/research", "page");
+        revalidatePath("/api/research");
         
         return { success: true, research: JSON.parse(JSON.stringify(research)) };
     } catch (error) {
@@ -465,6 +466,8 @@ export async function updateResearch(id: string, formData: FormData) {
         });
         revalidatePath("/");
         revalidatePath("/admin");
+        revalidatePath("/research");
+        revalidatePath("/api/research");
         return { success: true };
     } catch (error) {
         console.error("Research Update Error:", error);
@@ -481,6 +484,8 @@ export async function deleteResearch(id: string) {
         await Research.findByIdAndDelete(id);
         revalidatePath("/");
         revalidatePath("/admin");
+        revalidatePath("/research");
+        revalidatePath("/api/research");
         return { success: true };
     } catch (error) {
         console.error("Research Delete Error:", error);
