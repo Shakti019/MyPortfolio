@@ -1013,13 +1013,10 @@ export default function Home() {
 
                   {/* Research Grid */}
                   <div className="grid gap-4" suppressHydrationWarning>
-                    {research.slice(0, 3).map((paper: any, idx: number) => (
-                      <Link
+                    {research.map((paper: any, idx: number) => (
+                      <div
                         key={paper._id}
-                        href={paper.link || '/research'}
-                        target={paper.link ? '_blank' : '_self'}
-                        rel={paper.link ? 'noopener noreferrer' : ''}
-                        className="group relative overflow-hidden border border-white/[0.085] bg-white/[0.02] hover:bg-white/[0.045] rounded p-4 text-left transition-all duration-300 hover:border-white/20"
+                        className="group relative overflow-hidden border border-white/[0.085] bg-white/[0.02] hover:bg-white/[0.045] rounded p-4 transition-all duration-300 hover:border-white/20"
                       >
                         <div className="flex items-start justify-between gap-4">
                           {/* Left Content */}
@@ -1048,38 +1045,59 @@ export default function Home() {
                             </div>
                           </div>
 
-                          {/* Right Arrow */}
+                          {/* Right Actions */}
                           <div className="flex items-center gap-2 flex-shrink-0">
                             {paper.documentUrl && (
-                              <span className="px-2 py-0.5 text-[9px] bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 rounded font-semibold tracking-wider uppercase whitespace-nowrap">
-                                PDF
-                              </span>
+                              <a
+                                href={paper.documentUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="px-2 py-1.5 text-[9px] bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 rounded font-semibold tracking-wider uppercase whitespace-nowrap hover:bg-cyan-500/40 transition-all"
+                                title="Download document"
+                              >
+                                📥 Download
+                              </a>
                             )}
-                            <div className="flex items-center justify-center w-8 h-8 rounded border border-white/[0.1] group-hover:border-cyan-400/50 group-hover:bg-cyan-400/5 transition-all">
-                              <span className="text-xs text-white/40 group-hover:text-cyan-400 transition-colors">→</span>
-                            </div>
-                          </div>
-                        </div>
-                      </Link>
-                    ))}
+                            {paper.link && (
+                              <a
+                                href={paper.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="px-2 py-1.5 text-[9px] bg-white/10 border border-white/30 text-white rounded font-semibold tracking-wider uppercase whitespace-nowrap hover:bg-white/20 transition-all"
+                                title="View external link"
+                              >
+                                🔗 View
+                              </a>
+                            )}
+                            <Link
+                      href="/research"
+                      className="flex items-center justify-center w-8 h-8 rounded border border-white/[0.1] group-hover:border-cyan-400/50 group-hover:bg-cyan-400/5 transition-all"
+                    >
+                      <span className="text-xs text-white/40 group-hover:text-cyan-400 transition-colors">→</span>
+                    </Link>
                   </div>
-
-                  {research.length > 3 && (
-                    <div className="flex justify-center pt-4" suppressHydrationWarning>
-                      <Link
-                        href="/research"
-                        className="inline-flex items-center gap-2 px-6 py-3 text-xs font-mono-alt font-bold text-cyan-400 hover:text-cyan-300 border border-cyan-400/30 rounded hover:border-cyan-400/60 transition-all duration-300 uppercase tracking-[0.1em]"
-                      >
-                        See All ({research.length} Total)
-                      </Link>
-                    </div>
-                  )}
                 </div>
-              </section>
+              </div>
+            ))}
+          </div>
 
-              <div className="section-rule mx-6 lg:mx-16" />
-            </>
-          ) : (
+          <div className="flex justify-center pt-8" suppressHydrationWarning>
+            <Link
+              href="/research"
+              className="inline-flex items-center gap-2 px-8 py-4 text-xs font-mono-alt font-bold text-cyan-400 hover:text-cyan-300 border border-cyan-400/30 rounded-lg hover:border-cyan-400/60 bg-cyan-400/5 hover:bg-cyan-400/10 transition-all duration-300 uppercase tracking-[0.2em] shadow-[0_0_20px_-5px_rgba(34,211,238,0.1)] group"
+            >
+              <span>Explore All Patents & Research</span>
+              <span className="group-hover:translate-x-1 transition-transform">→</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <div className="section-rule mx-6 lg:mx-16" />
+    </>
+  ) : (
             <section id="research" className="px-6 lg:px-16 py-16 lg:py-24 section-stripe" suppressHydrationWarning>
               <div className="max-w-4xl w-full space-y-8">
                 <div className="text-center py-8">

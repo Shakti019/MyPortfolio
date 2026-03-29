@@ -1,7 +1,7 @@
-// src/app/admin/layout.tsx
+'use client';
+
 import { AdminSidebar, MobileSidebar } from "@/components/admin/AdminSidebar";
 import { Separator } from "@/components/ui/separator";
-import AuthProvider from "@/components/AuthProvider";
 
 export default function AdminLayout({
   children,
@@ -9,8 +9,7 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AuthProvider>
-      <div className="flex min-h-screen flex-col space-y-6 !bg-white !text-gray-900">
+    <div className="flex min-h-screen flex-col space-y-6 !bg-white !text-gray-900">
         <style>{`
           #admin-layout * {
             --background: 0 0% 100%;
@@ -61,7 +60,6 @@ export default function AdminLayout({
           </div>
         </div>
       </div>
-    </AuthProvider>
   );
 }
 

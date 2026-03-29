@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Trash2, Edit2, Plus } from "lucide-react";
+import { Trash2, Edit2, Plus, Upload, X, FileText, Check } from "lucide-react";
 
 interface Research {
   _id: string;
@@ -27,6 +27,9 @@ export default function ResearchManager({ initialResearch = [] }: ResearchManage
   const [research, setResearch] = useState<Research[]>(initialResearch);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadedFile, setUploadedFile] = useState<{ name: string; url: string } | null>(null);
   const [formData, setFormData] = useState({
     title: "",
     abstract: "",
@@ -34,6 +37,7 @@ export default function ResearchManager({ initialResearch = [] }: ResearchManage
     link: "",
     type: "research_paper" as "research_paper" | "patent",
     publicationDate: "",
+    isVisible: true,
   });
 
   // Update research list from initial data
@@ -49,8 +53,86 @@ export default function ResearchManager({ initialResearch = [] }: ResearchManage
       link: "",
       type: "research_paper",
       publicationDate: "",
+      isVisible: true,
     });
     setEditingId(null);
+    setUploadedFile(null);
+    setUploadProgress(0);
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file size (50MB)
+    if (file.size > 50 * 1024 * 1024) {
+      alert("File size exceeds 50MB limit");
+      return;
+    }
+
+    // Validate file type
+    const allowedTypes = [
+      "application/pdf",
+      "image/png",
+      "image/jpeg",
+      "image/jpg",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      alert("Invalid file type. Only PDF, images, and Word documents are allowed.");
+      return;
+    }
+
+    setUploading(true);
+    setUploadProgress(0);
+
+    try {
+      const uploadFormData = new FormData();
+      uploadFormData.append("file", file);
+
+      const xhr = new XMLHttpRequest();
+
+      xhr.upload.addEventListener("progress", (event) => {
+        if (event.lengthComputable) {
+          const percentComplete = (event.loaded / event.total) * 100;
+          setUploadProgress(percentComplete);
+        }
+      });
+
+      xhr.addEventListener("load", () => {
+        if (xhr.status === 200) {
+          const response = JSON.parse(xhr.responseText);
+          setUploadedFile({
+            name: response.name,
+            url: response.url,
+          });
+          setFormData((prev) => ({
+            ...prev,
+            documentUrl: response.url,
+          }));
+          setUploading(false);
+          setUploadProgress(0);
+        } else {
+          const error = JSON.parse(xhr.responseText);
+          alert(error.error || "Upload failed");
+          setUploading(false);
+        }
+      });
+
+      xhr.addEventListener("error", () => {
+        alert("Upload failed. Please try again.");
+        setUploading(false);
+      });
+
+      xhr.open("POST", "/api/upload/research");
+      xhr.send(uploadFormData);
+    } catch (error) {
+      console.error("Error:", error);
+      alert("Upload failed. Please try again.");
+      setUploading(false);
+    }
   };
 
   const handleEdit = (item: Research) => {
@@ -61,6 +143,7 @@ export default function ResearchManager({ initialResearch = [] }: ResearchManage
       link: item.link || "",
       type: item.type,
       publicationDate: item.publicationDate ? item.publicationDate.split("T")[0] : "",
+      isVisible: item.isVisible,
     });
     setEditingId(item._id);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -77,6 +160,7 @@ export default function ResearchManager({ initialResearch = [] }: ResearchManage
     formDataObj.append("link", formData.link);
     formDataObj.append("type", formData.type);
     formDataObj.append("publicationDate", formData.publicationDate);
+    formDataObj.append("isVisible", String(formData.isVisible));
 
     try {
       let result;
@@ -88,6 +172,7 @@ export default function ResearchManager({ initialResearch = [] }: ResearchManage
 
       if (result.success) {
         alert(editingId ? "Research updated successfully!" : "Research added successfully!");
+        resetForm();
         // Refresh the page to show latest data
         window.location.reload();
       } else {
@@ -183,6 +268,62 @@ export default function ResearchManager({ initialResearch = [] }: ResearchManage
             </div>
           </div>
 
+          <div className="bg-slate-50 border-2 border-dashed border-slate-300 rounded-lg p-6">
+            <div className="space-y-4">
+              <div>
+                <Label className="text-black font-semibold mb-3 block flex items-center gap-2">
+                  <Upload className="w-4 h-4" />
+                  Upload Document (PDF, Image, or Word)
+                </Label>
+                <Input
+                  type="file"
+                  onChange={handleFileUpload}
+                  disabled={uploading}
+                  accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,image/png,image/jpeg,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  className="bg-white border-2 border-slate-300 text-black file:text-blue-600 file:font-semibold cursor-pointer"
+                />
+                <p className="text-xs text-slate-500 mt-2">Max file size: 50MB. Supported: PDF, PNG, JPG, DOC, DOCX</p>
+              </div>
+
+              {uploading && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-black">Uploading...</span>
+                    <span className="text-sm text-slate-600">{Math.round(uploadProgress)}%</span>
+                  </div>
+                  <div className="w-full bg-slate-200 rounded-full h-2">
+                    <div
+                      className="bg-blue-600 h-2 rounded-full transition-all"
+                      style={{ width: `${uploadProgress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {uploadedFile && (
+                <div className="bg-green-50 border-2 border-green-300 rounded-lg p-4 flex items-start gap-3">
+                  <div className="w-5 h-5 rounded-full bg-green-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Check className="w-4 h-4 text-white" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-sm font-semibold text-green-800">Upload Successful!</div>
+                    <div className="text-sm text-green-700 mt-1 break-all font-mono">{uploadedFile.name}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUploadedFile(null);
+                      setFormData((prev) => ({ ...prev, documentUrl: "" }));
+                    }}
+                    className="text-green-600 hover:text-green-800"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
           <div>
             <Label className="text-black font-semibold mb-2 block">Document URL (Cloudinary)</Label>
             <Input
@@ -192,6 +333,7 @@ export default function ResearchManager({ initialResearch = [] }: ResearchManage
               onChange={(e) => setFormData({ ...formData, documentUrl: e.target.value })}
               className="bg-white border-2 border-slate-300 text-black placeholder:text-slate-400 focus:border-blue-500"
             />
+            <p className="text-xs text-slate-500 mt-2">Will be auto-filled after upload or paste Cloudinary URL directly</p>
           </div>
 
           <div>
@@ -204,6 +346,24 @@ export default function ResearchManager({ initialResearch = [] }: ResearchManage
               className="bg-white border-2 border-slate-300 text-black placeholder:text-slate-400 focus:border-blue-500"
             />
           </div>
+
+          {editingId && (
+            <div className="bg-blue-50 border-2 border-blue-300 p-4 rounded-lg">
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  id="visibility"
+                  checked={formData.isVisible}
+                  onChange={(e) => setFormData({ ...formData, isVisible: e.target.checked })}
+                  className="w-4 h-4 cursor-pointer"
+                />
+                <Label htmlFor="visibility" className="text-black font-semibold cursor-pointer mb-0">
+                  ✓ Show this entry on main portfolio page
+                </Label>
+              </div>
+              <p className="text-xs text-slate-600 mt-2 ml-7">Uncheck to hide this research entry from public view</p>
+            </div>
+          )}
 
           <div className="flex gap-3 pt-4">
             <Button
@@ -275,9 +435,10 @@ export default function ResearchManager({ initialResearch = [] }: ResearchManage
                           href={item.documentUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-blue-600 hover:text-blue-800 hover:underline font-medium flex items-center gap-1"
+                          className="text-blue-600 hover:text-blue-800 hover:underline font-medium flex items-center gap-1 px-3 py-1.5 bg-blue-50 rounded-lg border border-blue-200"
                         >
-                          📥 Download
+                          <FileText className="w-4 h-4" />
+                          Download
                         </a>
                       )}
                       {item.link && (
@@ -285,9 +446,9 @@ export default function ResearchManager({ initialResearch = [] }: ResearchManage
                           href={item.link}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-blue-600 hover:text-blue-800 hover:underline font-medium flex items-center gap-1"
+                          className="text-purple-600 hover:text-purple-800 hover:underline font-medium flex items-center gap-1 px-3 py-1.5 bg-purple-50 rounded-lg border border-purple-200"
                         >
-                          🔗 Link
+                          🔗 External Link
                         </a>
                       )}
                     </div>

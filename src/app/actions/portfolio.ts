@@ -408,24 +408,34 @@ export async function createResearch(formData: FormData) {
     const link = formData.get("link");
     const type = formData.get("type") || "research_paper";
     const publicationDate = formData.get("publicationDate");
+    const isVisible = formData.get("isVisible") !== "false";
+
+    // Validate required fields
+    if (!title || !abstract) {
+      return { error: "Title and abstract are required" };
+    }
 
     try {
         await connectToDb();
         const research = await Research.create({
             title,
             abstract,
-            documentUrl,
-            link,
+            documentUrl: documentUrl || null,
+            link: link || null,
             type,
-            publicationDate,
-            isVisible: true
+            publicationDate: (typeof publicationDate === 'string') ? new Date(publicationDate) : null,
+            isVisible
         });
-        revalidatePath("/");
-        revalidatePath("/admin");
+        
+        // Revalidate multiple paths to ensure cache is cleared
+        revalidatePath("/", "layout");
+        revalidatePath("/admin", "layout");
+        revalidatePath("/research", "page");
+        
         return { success: true, research: JSON.parse(JSON.stringify(research)) };
     } catch (error) {
         console.error("Research Creation Error:", error);
-        return { error: "Failed to create research entry" };
+        return { error: "Failed to create research entry. Please check all fields and try again." };
     }
 }
 

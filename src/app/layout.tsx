@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { DynamicThemeProvider } from "@/components/DynamicThemeProvider";
+import AuthProvider from "@/components/AuthProvider";
 import { getThemeConfig } from "@/app/actions/portfolio";
 import VisitorTelemetry from "@/components/VisitorTelemetry";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
@@ -83,10 +84,12 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <DynamicThemeProvider theme={theme} />
-        {children}
-        <VisitorTelemetry />
-        <PWAInstallPrompt />
+        <AuthProvider>
+          <DynamicThemeProvider theme={theme} />
+          {children}
+          <VisitorTelemetry />
+          <PWAInstallPrompt />
+        </AuthProvider>
       </body>
     </html>
   );
